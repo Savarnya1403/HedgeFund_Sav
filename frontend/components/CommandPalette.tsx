@@ -22,7 +22,7 @@ const PAGES = [
 
 const QUICK_SYMBOLS = [
   "RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","NTPC","ONGC",
-  "BAJFINANCE","BHARTIARTL","POWERGRID","COALINDIA","HAL","TATAMOTORS","WIPRO",
+  "BAJFINANCE","BHARTIARTL","POWERGRID","COALINDIA","HAL","TMPV","WIPRO",
 ];
 
 export default function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {

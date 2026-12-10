@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 
 const API = "http://localhost:8001";
-const FNO_SYMBOLS = ["NIFTY","BANKNIFTY","FINNIFTY","RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BAJFINANCE","AXISBANK","TATASTEEL","HINDALCO","TATAMOTORS","WIPRO","HCLTECH","INDUSINDBK","ITC","ONGC","COALINDIA","NTPC","BPCL","DLF","ZOMATO","ADANIENT","ADANIPORTS","TITAN","MARUTI","LT","CIPLA","DRREDDY","SUNPHARMA","DIVISLAB","EICHERMOT","MM","HEROMOTOCO","TVSMOTOR","BAJAJFINSV","JSWSTEEL"];
+const FNO_SYMBOLS = ["NIFTY","BANKNIFTY","FINNIFTY","RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","SBIN","BAJFINANCE","AXISBANK","TATASTEEL","HINDALCO","TMPV","WIPRO","HCLTECH","INDUSINDBK","ITC","ONGC","COALINDIA","NTPC","BPCL","DLF","ETERNAL","ADANIENT","ADANIPORTS","TITAN","MARUTI","LT","CIPLA","DRREDDY","SUNPHARMA","DIVISLAB","EICHERMOT","MM","HEROMOTOCO","TVSMOTOR","BAJAJFINSV","JSWSTEEL"];
 
 function PCRGauge({ pcr }: { pcr: number }) {
   const pct = Math.min(100, Math.max(0, (pcr / 2) * 100));
@@ -64,6 +64,9 @@ function OIBar({ strike, callOI, putOI, isAtm }: { strike: number; callOI: numbe
   );
 }
 
+const num = (v: number | null | undefined) => (v == null ? "n/a" : v.toLocaleString());
+const chg = (v: number | null | undefined) => (v == null ? "n/a" : `${v > 0 ? "+" : ""}${v.toLocaleString()}`);
+
 export default function OptionsPage() {
   const [symbol, setSymbol] = useState("NIFTY");
   const [expiry, setExpiry] = useState("");
@@ -100,8 +103,17 @@ export default function OptionsPage() {
       <div className="max-w-7xl mx-auto">
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-white mb-1">Options Analytics</h1>
-          <p className="text-gray-400">Real NSE Options Chain • IV Surface • Max Pain • Greeks • OI Analysis • PCR</p>
+          <p className="text-gray-400">NSE Options Chain • IV Surface • Max Pain • Greeks • OI Analysis • PCR</p>
         </div>
+
+        {d.data_source === "model" && (
+          <div className="mb-6 rounded-lg border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
+            <span className="font-bold text-amber-300">THEORETICAL CHAIN (MODEL)</span> — {d.notice}
+          </div>
+        )}
+        {d.error && !loading && (
+          <div className="mb-6 rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300">{d.error}</div>
+        )}
 
         {/* Controls */}
         <div className="flex flex-wrap gap-3 mb-6">
@@ -131,7 +143,7 @@ export default function OptionsPage() {
             )}
             <div className="bg-gray-900 border border-gray-700 rounded-lg p-4">
               <div className="text-xs text-gray-400">Max Pain Strike</div>
-              <div className="text-2xl font-bold text-yellow-400">₹{(d.max_pain?.max_pain_strike ?? 0).toLocaleString()}</div>
+              <div className="text-2xl font-bold text-yellow-400">{d.max_pain?.max_pain_strike != null ? `₹${d.max_pain.max_pain_strike.toLocaleString()}` : "n/a"}</div>
               <div className="text-xs text-gray-500 mt-1">Distance: {d.max_pain?.distance_pct?.toFixed(1) ?? "N/A"}%</div>
             </div>
             <div className="bg-gray-900 border border-gray-700 rounded-lg p-4">
@@ -172,15 +184,15 @@ export default function OptionsPage() {
                 const isAtm = strike === atmStrike;
                 return (
                   <div key={strike} className={`grid grid-cols-11 text-xs px-3 py-2 border-t border-gray-800 ${isAtm ? "bg-blue-950/40" : "hover:bg-gray-800/50"}`}>
-                    <div className={`col-span-2 ${isAtm ? "font-bold text-blue-300" : "text-red-400"}`}>{(ce.oi ?? 0).toLocaleString()}</div>
-                    <div className={ce.change_oi > 0 ? "text-green-400" : "text-red-400"}>{(ce.change_oi ?? 0) > 0 ? "+" : ""}{(ce.change_oi ?? 0).toLocaleString()}</div>
-                    <div className="text-gray-300">{(ce.volume ?? 0).toLocaleString()}</div>
+                    <div className={`col-span-2 ${isAtm ? "font-bold text-blue-300" : "text-red-400"}`}>{num(ce.oi)}</div>
+                    <div className={ce.change_oi > 0 ? "text-green-400" : "text-red-400"}>{chg(ce.change_oi)}</div>
+                    <div className="text-gray-300">{num(ce.volume)}</div>
                     <div className="text-purple-400">{(ce.iv ?? 0).toFixed(1)}%</div>
                     <div className={`text-center font-bold ${isAtm ? "text-blue-400" : "text-white"}`}>{strike.toLocaleString()}</div>
                     <div className="text-right text-purple-400">{(pe.iv ?? 0).toFixed(1)}%</div>
-                    <div className="text-right text-gray-300">{(pe.volume ?? 0).toLocaleString()}</div>
-                    <div className={`text-right ${pe.change_oi > 0 ? "text-green-400" : "text-red-400"}`}>{(pe.change_oi ?? 0) > 0 ? "+" : ""}{(pe.change_oi ?? 0).toLocaleString()}</div>
-                    <div className={`col-span-2 text-right ${isAtm ? "font-bold text-blue-300" : "text-green-400"}`}>{(pe.oi ?? 0).toLocaleString()}</div>
+                    <div className="text-right text-gray-300">{num(pe.volume)}</div>
+                    <div className={`text-right ${pe.change_oi > 0 ? "text-green-400" : "text-red-400"}`}>{chg(pe.change_oi)}</div>
+                    <div className={`col-span-2 text-right ${isAtm ? "font-bold text-blue-300" : "text-green-400"}`}>{num(pe.oi)}</div>
                   </div>
                 );
               })}

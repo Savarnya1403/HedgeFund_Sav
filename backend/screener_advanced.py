@@ -28,14 +28,14 @@ NIFTY50 = [
     "MARUTI","ULTRACEMCO","WIPRO","HCLTECH","NESTLEIND","ADANIENT","ADANIPORTS",
     "POWERGRID","NTPC","ONGC","COALINDIA","GRASIM","BAJAJFINSV","TATASTEEL",
     "JSWSTEEL","HDFCLIFE","SBILIFE","DIVISLAB","CIPLA","DRREDDY","SUNPHARMA",
-    "TECHM","INDUSINDBK","BPCL","EICHERMOT","BRITANNIA","HINDALCO","TATAMOTORS",
-    "APOLLOHOSP","HEROMOTOCO","MM","SHREECEM","TATACONSUM","PIDILITIND","LTIM",
+    "TECHM","INDUSINDBK","BPCL","EICHERMOT","BRITANNIA","HINDALCO","TMPV",
+    "APOLLOHOSP","HEROMOTOCO","MM","SHREECEM","TATACONSUM","PIDILITIND","LTM",
 ]
 
 NIFTY_NEXT50 = [
     "DMART","SIEMENS","HAVELLS","DABUR","MARICO","COLPAL","GODREJCP","BERGEPAINT",
-    "KANSAINER","PAGEIND","BOSCHLTD","MUTHOOTFIN","CHOLAFIN","DLF","ZOMATO",
-    "TVSMOTOR","VEDL","SAIL","OFSS","BANKBARODA","GAIL","IOC","HPCL","PFC",
+    "KANSAINER","PAGEIND","BOSCHLTD","MUTHOOTFIN","CHOLAFIN","DLF","ETERNAL",
+    "TVSMOTOR","VEDL","SAIL","OFSS","BANKBARODA","GAIL","IOC","HINDPETRO","PFC",
     "RECLTD","NHPC","IRCTC","AMBUJACEM","ACC","VOLTAS","NAUKRI","ZYDUSLIFE",
     "LUPIN","MANKIND","UBL","TATACHEM","JSWENERGY","INDHOTEL","HDFCAMC",
     "ICICIPRULI","NMDC","BHEL","BEL","HAL","PIIND","INDIGO","BAJAJ-AUTO",
@@ -44,17 +44,17 @@ NIFTY_NEXT50 = [
 
 PSU_SYMBOLS = [
     "PNB","CANBK","UNIONBANK","BANKINDIA","IOB","CENTRALBK","OIL","PETRONET",
-    "SJVN","RVNL","IRFC","BEML","GRSE","COCHINSHIP","MAZAGON","MIDHANI",
-    "RAILTEL","NBCC","HUDCO","CONCOR","NALCO","MOIL",
+    "SJVN","RVNL","IRFC","BEML","GRSE","COCHINSHIP","MAZDOCK","MIDHANI",
+    "RAILTEL","NBCC","HUDCO","CONCOR","NATIONALUM","MOIL",
 ]
 
 YF_OVERRIDES = {"MM": "M%26M.NS", "BAJAJ-AUTO": "BAJAJ-AUTO.NS"}
 
 SECTOR_MAP: Dict[str, str] = {
     "RELIANCE": "Energy", "ONGC": "Energy", "BPCL": "Energy", "IOC": "Energy",
-    "HPCL": "Energy", "OIL": "Energy", "PETRONET": "Energy", "GAIL": "Energy",
+    "HINDPETRO": "Energy", "OIL": "Energy", "PETRONET": "Energy", "GAIL": "Energy",
     "TCS": "IT", "INFY": "IT", "WIPRO": "IT", "HCLTECH": "IT", "TECHM": "IT",
-    "LTIM": "IT", "OFSS": "IT",
+    "LTM": "IT", "OFSS": "IT",
     "HDFCBANK": "Banking", "ICICIBANK": "Banking", "SBIN": "Banking",
     "KOTAKBANK": "Banking", "AXISBANK": "Banking", "INDUSINDBK": "Banking",
     "BAJFINANCE": "NBFC", "BAJAJFINSV": "NBFC", "MUTHOOTFIN": "NBFC",
@@ -65,13 +65,13 @@ SECTOR_MAP: Dict[str, str] = {
     "HINDUNILVR": "FMCG", "ITC": "FMCG", "NESTLEIND": "FMCG", "BRITANNIA": "FMCG",
     "DABUR": "FMCG", "MARICO": "FMCG", "COLPAL": "FMCG", "GODREJCP": "FMCG",
     "TATACONSUM": "FMCG", "UBL": "FMCG",
-    "MARUTI": "Auto", "TATAMOTORS": "Auto", "EICHERMOT": "Auto", "HEROMOTOCO": "Auto",
+    "MARUTI": "Auto", "TMPV": "Auto", "EICHERMOT": "Auto", "HEROMOTOCO": "Auto",
     "MM": "Auto", "TVSMOTOR": "Auto", "BAJAJ-AUTO": "Auto",
     "LT": "Capital Goods", "SIEMENS": "Capital Goods", "BHEL": "Capital Goods",
-    "BEL": "Defence", "HAL": "Defence", "BEML": "Defence", "MAZAGON": "Defence",
+    "BEL": "Defence", "HAL": "Defence", "BEML": "Defence", "MAZDOCK": "Defence",
     "GRSE": "Defence", "MIDHANI": "Defence",
     "TATASTEEL": "Metals", "JSWSTEEL": "Metals", "HINDALCO": "Metals",
-    "SAIL": "Metals", "VEDL": "Metals", "NALCO": "Metals", "MOIL": "Metals",
+    "SAIL": "Metals", "VEDL": "Metals", "NATIONALUM": "Metals", "MOIL": "Metals",
     "ADANIENT": "Conglomerate", "ADANIPORTS": "Infrastructure",
     "POWERGRID": "Power", "NTPC": "Power", "SJVN": "Power", "JSWENERGY": "Power",
     "NHPC": "Power", "RVNL": "Infrastructure", "IRFC": "Finance",
@@ -80,7 +80,7 @@ SECTOR_MAP: Dict[str, str] = {
     "PIDILITIND": "Chemicals", "PIIND": "Agrochem",
     "ULTRACEMCO": "Cement", "AMBUJACEM": "Cement", "ACC": "Cement", "SHREECEM": "Cement",
     "TITAN": "Consumer", "HAVELLS": "Consumer", "VOLTAS": "Consumer",
-    "DMART": "Retail", "ZOMATO": "Tech", "NAUKRI": "Tech",
+    "DMART": "Retail", "ETERNAL": "Tech", "NAUKRI": "Tech",
     "APOLLOHOSP": "Healthcare", "INDHOTEL": "Hotels",
     "INDIGO": "Aviation", "IRCTC": "Railways",
     "CONCOR": "Logistics", "RAILTEL": "Infrastructure",
@@ -91,7 +91,7 @@ SECTOR_MAP: Dict[str, str] = {
     "UNIONBANK": "PSU Bank", "BANKINDIA": "PSU Bank", "IOB": "PSU Bank",
     "CENTRALBK": "PSU Bank", "BANKBARODA": "PSU Bank",
     "TATACHEM": "Chemicals", "PAGEIND": "Consumer", "BOSCHLTD": "Auto Ancillary",
-    "COCHINSHIP": "Defence", "TATAMOTORS": "Auto",
+    "COCHINSHIP": "Defence", "TMPV": "Auto",
 }
 
 # ────────────────────────────────────────────────────────────────────────────
@@ -107,7 +107,8 @@ class StockDataFetcher:
 
     @classmethod
     def _cached(cls, key: str) -> Optional[Any]:
-        if key in cls._cache and (time.time() - cls._cache_ts.get(key, 0)) < cls.CACHE_TTL:
+        ttl = 6 * 3600 if key.startswith("fund_") else cls.CACHE_TTL  # fundamentals change slowly
+        if key in cls._cache and (time.time() - cls._cache_ts.get(key, 0)) < ttl:
             return cls._cache[key]
         return None
 
@@ -137,6 +138,16 @@ class StockDataFetcher:
         except Exception as e:
             logger.debug(f"price fetch {symbol}: {e}")
             return None
+
+    @classmethod
+    def prefetch(cls, symbols: List[str], workers: int = 12):
+        """Fetch price + fundamentals for many symbols in parallel (fills caches)."""
+        from concurrent.futures import ThreadPoolExecutor
+        todo = [s for s in symbols if cls._cached(f"fund_{s}") is None]
+        if not todo:
+            return
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            list(ex.map(lambda s: (cls.get_fundamentals(s), cls.get_price_data(s, "1y")), todo))
 
     @classmethod
     def get_fundamentals(cls, symbol: str) -> Dict[str, Any]:
@@ -1066,6 +1077,7 @@ class AdvancedScreenerOrchestrator:
     @classmethod
     def run_screen(cls, screen_type: str, universe: str = "nifty100", limit: int = 20) -> Dict[str, Any]:
         symbols = cls._get_universe(universe)
+        StockDataFetcher.prefetch(symbols)
 
         if screen_type == "garp":
             results = QualityGrowthScreener.screen(symbols, limit)

@@ -539,7 +539,7 @@ class SentimentIndicators:
                 "COALINDIA","GRASIM","BAJAJFINSV","TATASTEEL","JSWSTEEL",
                 "HDFCLIFE","SBILIFE","DIVISLAB","CIPLA","DRREDDY",
                 "SUNPHARMA","TECHM","INDUSINDBK","BPCL","EICHERMOT",
-                "BRITANNIA","HINDALCO","TATAMOTORS","APOLLOHOSP","HEROMOTOCO",
+                "BRITANNIA","HINDALCO","TMPV","APOLLOHOSP","HEROMOTOCO",
             ]
 
         above_50 = 0; above_200 = 0; advances = 0; declines = 0
@@ -838,7 +838,7 @@ COMPANY_NAMES = {
     "KOTAKBANK": "Kotak Mahindra Bank", "ITC": "ITC", "LT": "Larsen Toubro",
     "AXISBANK": "Axis Bank", "TITAN": "Titan Company", "ASIANPAINT": "Asian Paints",
     "MARUTI": "Maruti Suzuki", "WIPRO": "Wipro", "HCLTECH": "HCL Technologies",
-    "SUNPHARMA": "Sun Pharma", "TATAMOTORS": "Tata Motors", "ZOMATO": "Zomato",
+    "SUNPHARMA": "Sun Pharma", "TMPV": "Tata Motors", "ETERNAL": "Zomato",
     "ADANIENT": "Adani Enterprises", "NTPC": "NTPC", "ONGC": "ONGC",
     "TATASTEEL": "Tata Steel", "CIPLA": "Cipla", "DRREDDY": "Dr Reddys",
     "DLF": "DLF", "INDIGO": "IndiGo",

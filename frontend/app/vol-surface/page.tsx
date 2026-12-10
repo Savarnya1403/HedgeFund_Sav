@@ -24,6 +24,10 @@ interface VolSurface {
   moneyness_labels: string[];
   expiry_labels: string[];
   skew: { rr_25d_pct: number; butterfly_25d_pct: number; note: string };
+  india_vix?: number | null;
+  data_source?: string;
+  methodology?: string;
+  as_of?: string;
 }
 
 function volColor(v: number): string {
@@ -48,6 +52,7 @@ export default function VolSurfacePage() {
   const [input, setInput] = useState("NIFTY");
   const [data, setData] = useState<VolSurface | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [hoveredCell, setHoveredCell] = useState<{ expiry: string; moneyness: string; val: number } | null>(null);
   const [tab, setTab] = useState<"surface" | "term" | "skew">("surface");
 
@@ -56,9 +61,16 @@ export default function VolSurfacePage() {
     try {
       const res = await fetch(`${API}/api/vol-surface/${sym}`);
       const json = await res.json();
-      setData(json);
+      if (!res.ok || json.error || json.atm_iv_pct == null) {
+        setError(json.error || json.detail || `Request failed (${res.status})`);
+        setData(null);
+      } else {
+        setError(null);
+        setData(json);
+      }
     } catch (e) {
       console.error(e);
+      setError("Backend unreachable");
     }
     setLoading(false);
   }
@@ -103,6 +115,21 @@ export default function VolSurfacePage() {
           ))}
         </div>
 
+        {error && !loading && (
+          <div style={{ background: "#1a0a0a", border: "1px solid #7f1d1d", borderRadius: 8, padding: "12px 16px", marginBottom: 16, color: "#fca5a5", fontSize: 12 }}>
+            {error}
+          </div>
+        )}
+
+        {data && data.methodology && (
+          <div style={{ background: "#0b1220", border: "1px solid #1e3a5f", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 11, color: "#93c5fd", lineHeight: 1.5 }}>
+            <strong style={{ color: "#bfdbfe" }}>{data.data_source === "model" ? "MODELLED SURFACE" : "LIVE"}</strong>
+            {data.india_vix != null && <> · India VIX <strong>{data.india_vix.toFixed(2)}</strong></>}
+            {data.as_of && <> · prices as of {new Date(data.as_of).toLocaleDateString("en-IN")}</>}
+            <div style={{ color: "#64748b", marginTop: 2 }}>{data.methodology}</div>
+          </div>
+        )}
+
         {data && (
           <>
             {/* Key metrics */}
@@ -111,8 +138,8 @@ export default function VolSurfacePage() {
                 { label: "Spot", value: `₹${data.spot.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` },
                 { label: "ATM IV", value: `${data.atm_iv_pct.toFixed(1)}%`, color: regimeColor(data.vol_regime) },
                 { label: "HV30", value: `${data.hv30_pct.toFixed(1)}%` },
-                { label: "IV/HV Ratio", value: data.iv_hv_ratio.toFixed(2), color: data.iv_hv_ratio > 1.3 ? "#ef4444" : data.iv_hv_ratio < 0.9 ? "#22c55e" : "#f59e0b" },
-                { label: "Vol Rank", value: `${data.vol_rank_pct.toFixed(0)}th %ile`, color: regimeColor(data.vol_regime) },
+                { label: "IV/HV Ratio", value: (data.iv_hv_ratio ?? 0).toFixed(2), color: data.iv_hv_ratio > 1.3 ? "#ef4444" : data.iv_hv_ratio < 0.9 ? "#22c55e" : "#f59e0b" },
+                { label: "Vol Rank", value: `${(data.vol_rank_pct ?? 0).toFixed(0)}th %ile`, color: regimeColor(data.vol_regime) },
               ].map((m, i) => (
                 <div key={i} style={{ background: "#0a0a0a", border: "1px solid #1a1a1a", borderRadius: 8, padding: "12px 16px" }}>
                   <div style={{ fontSize: 10, color: "#64748b", marginBottom: 4, textTransform: "uppercase", letterSpacing: 1 }}>{m.label}</div>

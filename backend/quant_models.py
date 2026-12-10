@@ -875,7 +875,7 @@ EXTENDED_PAIRS = [
     ("RELIANCE", "ONGC"),
     # Auto
     ("MARUTI", "M%26M"),
-    ("TATAMOTORS", "BAJAJ-AUTO"),
+    ("TMPV", "BAJAJ-AUTO"),
     # Pharma
     ("SUNPHARMA", "CIPLA"),
     ("DRREDDY", "LUPIN"),

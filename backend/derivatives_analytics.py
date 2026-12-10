@@ -869,8 +869,8 @@ class DerivativesScreener:
         fno_stocks = [
             "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK",
             "BAJFINANCE", "SBIN", "AXISBANK", "LT", "WIPRO",
-            "TATAMOTORS", "HINDALCO", "TATASTEEL", "ONGC", "NTPC",
-            "MARUTI", "SUNPHARMA", "DRREDDY", "CIPLA", "ZOMATO",
+            "TMPV", "HINDALCO", "TATASTEEL", "ONGC", "NTPC",
+            "MARUTI", "SUNPHARMA", "DRREDDY", "CIPLA", "ETERNAL",
         ]
 
         results: List[Dict] = []
@@ -931,7 +931,7 @@ class DerivativesScreener:
         fno_stocks = [
             "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK",
             "BAJFINANCE", "SBIN", "AXISBANK", "LT", "WIPRO",
-            "TATAMOTORS", "HINDALCO", "TATASTEEL", "MARUTI", "SUNPHARMA",
+            "TMPV", "HINDALCO", "TATASTEEL", "MARUTI", "SUNPHARMA",
         ]
 
         client = NSEOptionsClient()
