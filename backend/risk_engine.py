@@ -632,10 +632,10 @@ class StressTester:
         results = {}
 
         # Sector classification (simplified mapping)
-        IT_STOCKS = {"TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTIM", "OFSS"}
+        IT_STOCKS = {"TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTM", "OFSS"}
         BANK_STOCKS = {"HDFCBANK", "ICICIBANK", "AXISBANK", "SBIN", "KOTAKBANK", "INDUSINDBK", "BANKBARODA"}
         PHARMA_STOCKS = {"SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "APOLLOHOSP"}
-        AUTO_STOCKS = {"MARUTI", "TATAMOTORS", "EICHERMOT", "HEROMOTOCO", "MM", "TVSMOTOR"}
+        AUTO_STOCKS = {"MARUTI", "TMPV", "EICHERMOT", "HEROMOTOCO", "MM", "TVSMOTOR"}
         METAL_STOCKS = {"TATASTEEL", "JSWSTEEL", "HINDALCO", "VEDL", "SAIL", "COALINDIA"}
 
         def _get_sector_shock(sym: str, scenario: dict) -> float:

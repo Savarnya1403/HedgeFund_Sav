@@ -3,9 +3,8 @@ TimesFM 2.5 Prediction Service — runs on port 8002 with Python 3.11
 Google's TimesFM foundation model for zero-shot time-series forecasting.
 
 Usage:
-  cd ~/IndianHedgeFund/backend
-  source .venv311/bin/activate
-  python3 timesfm_service.py
+  cd backend
+  ../.venv/bin/python timesfm_service.py   (needs: pip install "timesfm[torch]")
 
 Endpoints served:
   GET /health
@@ -21,6 +20,9 @@ from typing import List, Optional, Dict, Any
 import numpy as np
 import pandas as pd
 import yfinance as yf
+import yahoo_store as _ys
+_ys.install_history_patch()  # serve daily history from the shared in-memory store
+_ys.load_snapshot()          # reuse the backend's on-disk price snapshot (no re-download)
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -221,6 +223,40 @@ async def health():
     }
 
 
+@app.get("/predict/batch")
+async def predict_batch(
+    symbols: str = Query(..., description="Comma-separated NSE symbols"),
+    horizon: int = Query(default=30, ge=1, le=128)
+):
+    """Forecast multiple stocks in one call."""
+    import asyncio
+    syms = [s.strip().upper() for s in symbols.split(",") if s.strip()][:10]
+    if not syms:
+        raise HTTPException(400, "No symbols provided")
+
+    loop = asyncio.get_event_loop()
+
+    def compute_one(sym):
+        series = _fetch_price_series(sym)
+        if series is None or len(series) < 60:
+            return {"symbol": sym, "error": "Insufficient data"}
+        features = _compute_features(series)
+        forecast = _run_timesfm_forecast(series, horizon)
+        return {"symbol": sym, "features": features, **forecast}
+
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        results = list(ex.map(compute_one, syms))
+
+    return JSONResponse(content=_safe_json({
+        "symbols": syms,
+        "horizon": horizon,
+        "model": "TimesFM 2.5 200M",
+        "generated_at": datetime.now().isoformat(),
+        "predictions": results,
+    }))
+
+
 @app.get("/predict/{symbol}")
 async def predict(symbol: str, horizon: int = Query(default=30, ge=1, le=128)):
     """
@@ -254,40 +290,6 @@ async def predict(symbol: str, horizon: int = Query(default=30, ge=1, le=128)):
 
     result = await loop.run_in_executor(None, compute)
     return JSONResponse(content=_safe_json(result))
-
-
-@app.get("/predict/batch")
-async def predict_batch(
-    symbols: str = Query(..., description="Comma-separated NSE symbols"),
-    horizon: int = Query(default=30, ge=1, le=128)
-):
-    """Forecast multiple stocks in one call."""
-    import asyncio
-    syms = [s.strip().upper() for s in symbols.split(",") if s.strip()][:10]
-    if not syms:
-        raise HTTPException(400, "No symbols provided")
-
-    loop = asyncio.get_event_loop()
-
-    def compute_one(sym):
-        series = _fetch_price_series(sym)
-        if series is None or len(series) < 60:
-            return {"symbol": sym, "error": "Insufficient data"}
-        features = _compute_features(series)
-        forecast = _run_timesfm_forecast(series, horizon)
-        return {"symbol": sym, "features": features, **forecast}
-
-    import concurrent.futures
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        results = list(ex.map(compute_one, syms))
-
-    return JSONResponse(content=_safe_json({
-        "symbols": syms,
-        "horizon": horizon,
-        "model": "TimesFM 2.5 200M",
-        "generated_at": datetime.now().isoformat(),
-        "predictions": results,
-    }))
 
 
 @app.get("/portfolio-forecast")

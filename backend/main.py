@@ -23,6 +23,10 @@ import quant_models as _qm
 import recommendation as _rec
 import order_flow as _of
 import vol_surface as _vs
+import yahoo_store as _ys
+import nse_gate as _nse_gate
+_ys.install_history_patch()
+_nse_gate.install()
 
 import aiohttp
 import numpy as np
@@ -52,16 +56,16 @@ NIFTY50_SYMBOLS = [
     "COALINDIA", "GRASIM", "BAJAJFINSV", "TATASTEEL", "JSWSTEEL",
     "HDFCLIFE", "SBILIFE", "DIVISLAB", "CIPLA", "DRREDDY",
     "SUNPHARMA", "TECHM", "INDUSINDBK", "BPCL", "EICHERMOT",
-    "BRITANNIA", "HINDALCO", "TATAMOTORS", "APOLLOHOSP", "HEROMOTOCO",
-    "MM", "SHREECEM", "TATACONSUM", "PIDILITIND", "LTIM",
+    "BRITANNIA", "HINDALCO", "TMPV", "APOLLOHOSP", "HEROMOTOCO",
+    "MM", "SHREECEM", "TATACONSUM", "PIDILITIND", "LTM",
 ]
 
 NIFTY_NEXT50_SYMBOLS = [
     "DMART", "SIEMENS", "HAVELLS", "DABUR", "MARICO",
     "COLPAL", "GODREJCP", "BERGEPAINT", "KANSAINER", "PAGEIND",
-    "BOSCHLTD", "MUTHOOTFIN", "CHOLAFIN", "DLF", "ZOMATO",
+    "BOSCHLTD", "MUTHOOTFIN", "CHOLAFIN", "DLF", "ETERNAL",
     "TVSMOTOR", "VEDL", "SAIL", "OFSS", "BANKBARODA",
-    "GAIL", "IOC", "HPCL", "PFC", "RECLTD",
+    "GAIL", "IOC", "HINDPETRO", "PFC", "RECLTD",
     "NHPC", "IRCTC", "AMBUJACEM", "ACC", "VOLTAS",
     "NAUKRI", "ZYDUSLIFE", "LUPIN", "MANKIND", "UBL",
     "TATACHEM", "JSWENERGY", "INDHOTEL", "HDFCAMC", "ICICIPRULI",
@@ -77,11 +81,11 @@ PSU_SYMBOLS = [
     # PSU Power
     "SJVN", "RVNL", "IRFC",
     # PSU Defence
-    "BEML", "GRSE", "COCHINSHIP", "MAZAGON", "MIDHANI",
+    "BEML", "GRSE", "COCHINSHIP", "MAZDOCK", "MIDHANI",
     # PSU Infrastructure
     "RAILTEL", "NBCC", "HUDCO", "CONCOR",
     # PSU Mining/Metals
-    "NALCO", "MOIL",
+    "NATIONALUM", "MOIL",
     # PSU Finance
     "RECLTD", "PFC",  # already in next50 but keep for PSU category
 ]
@@ -115,20 +119,20 @@ COMPANY_NAMES: dict = {
     "TECHM": "Tech Mahindra", "INDUSINDBK": "IndusInd Bank",
     "BPCL": "Bharat Petroleum", "EICHERMOT": "Eicher Motors",
     "BRITANNIA": "Britannia Industries", "HINDALCO": "Hindalco Industries",
-    "TATAMOTORS": "Tata Motors", "APOLLOHOSP": "Apollo Hospitals",
+    "TMPV": "Tata Motors Passenger Vehicles", "APOLLOHOSP": "Apollo Hospitals",
     "HEROMOTOCO": "Hero MotoCorp", "MM": "Mahindra and Mahindra",
     "SHREECEM": "Shree Cement", "TATACONSUM": "Tata Consumer Products",
-    "PIDILITIND": "Pidilite Industries", "LTIM": "LTIMindtree",
+    "PIDILITIND": "Pidilite Industries", "LTM": "LTIMindtree",
     "DMART": "Avenue Supermarts DMart", "SIEMENS": "Siemens India",
     "HAVELLS": "Havells India", "DABUR": "Dabur India", "MARICO": "Marico",
     "COLPAL": "Colgate Palmolive India", "GODREJCP": "Godrej Consumer Products",
     "BERGEPAINT": "Berger Paints", "PAGEIND": "Page Industries",
     "BOSCHLTD": "Bosch India", "MUTHOOTFIN": "Muthoot Finance",
     "CHOLAFIN": "Cholamandalam Investment", "DLF": "DLF",
-    "ZOMATO": "Zomato", "TVSMOTOR": "TVS Motor", "VEDL": "Vedanta",
+    "ETERNAL": "Eternal (Zomato)", "TVSMOTOR": "TVS Motor", "VEDL": "Vedanta",
     "SAIL": "Steel Authority of India", "OFSS": "Oracle Financial Services",
     "BANKBARODA": "Bank of Baroda", "GAIL": "GAIL India",
-    "IOC": "Indian Oil Corporation", "HPCL": "Hindustan Petroleum",
+    "IOC": "Indian Oil Corporation", "HINDPETRO": "Hindustan Petroleum",
     "PFC": "Power Finance Corporation", "RECLTD": "REC Limited",
     "NHPC": "NHPC", "IRCTC": "Indian Railway Catering IRCTC",
     "AMBUJACEM": "Ambuja Cements", "ACC": "ACC Cement", "VOLTAS": "Voltas",
@@ -146,18 +150,25 @@ COMPANY_NAMES: dict = {
     "PETRONET": "Petronet LNG", "SJVN": "SJVN", "RVNL": "Rail Vikas Nigam",
     "IRFC": "Indian Railway Finance Corporation",
     "BEML": "BEML", "GRSE": "Garden Reach Shipbuilders",
-    "COCHINSHIP": "Cochin Shipyard", "MAZAGON": "Mazagon Dock Shipbuilders",
+    "COCHINSHIP": "Cochin Shipyard", "MAZDOCK": "Mazagon Dock Shipbuilders",
     "RAILTEL": "RailTel Corporation", "NBCC": "NBCC India",
     "HUDCO": "Housing Urban Development Corporation",
-    "CONCOR": "Container Corporation", "NALCO": "National Aluminium",
+    "CONCOR": "Container Corporation", "NATIONALUM": "National Aluminium",
     "MOIL": "MOIL",
 }
 
 YF_OVERRIDES = {
-    "MM": "M%26M.NS",
+    "MM": "M&M.NS",
     "SHREECEM": "SHREECEM.NS",
     "BAJAJ-AUTO": "BAJAJ-AUTO.NS",
     "BAJAJHFL": "BAJAJHFL.NS",
+}
+
+# Old/incorrect tickers → current NSE symbols (keeps old URLs working)
+SYMBOL_ALIASES = {
+    "ZOMATO": "ETERNAL", "TATAMOTORS": "TMPV", "LTIM": "LTM",
+    "MAZAGON": "MAZDOCK", "NALCO": "NATIONALUM", "HPCL": "HINDPETRO",
+    "NIFTY": "NIFTY 50", "NIFTY50": "NIFTY 50", "BANKNIFTY": "NIFTY BANK",
 }
 
 INDEX_SYMBOLS = {
@@ -194,87 +205,25 @@ class YFData:
     _cache_ts: Dict[str, float] = {}
     _stale_cache: Dict[str, Any] = {}   # never-expiring fallback for connection errors
     _err_count: int = 0                  # consecutive error counter for circuit breaker
-    CACHE_TTL = 300  # seconds
+    CACHE_TTL = 30   # seconds — derived views only; raw bars live in yahoo_store
     CRUMB_TTL = 3600
     _RESET_THRESHOLD = 10               # reset session after this many consecutive errors
 
     @classmethod
-    def _build_session(cls) -> requests.Session:
-        from requests.adapters import HTTPAdapter
-        from urllib3.util.retry import Retry
-
-        s = requests.Session()
-        s.verify = False
-        s.headers.update({
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Accept-Encoding": "gzip, deflate, br",
-        })
-        # Retry on transient errors: 3 attempts, exponential backoff (0.5s, 1s, 2s)
-        retry = Retry(
-            total=3,
-            backoff_factor=0.5,
-            status_forcelist=[429, 500, 502, 503, 504],
-            allowed_methods=["GET"],
-            raise_on_status=False,
-        )
-        adapter = HTTPAdapter(
-            max_retries=retry,
-            pool_connections=6,
-            pool_maxsize=16,
-            pool_block=False,
-        )
-        s.mount("https://", adapter)
-        s.mount("http://", adapter)
-        # Seed cookies
-        try:
-            s.headers["Accept"] = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-            s.get("https://finance.yahoo.com/", timeout=12)
-        except Exception:
-            pass
-        s.headers["Accept"] = "application/json"
-        return s
-
-    @classmethod
-    def _get_session(cls) -> requests.Session:
+    def _get_session(cls):
+        """Yahoo session adapter: chart URLs are served from the shared
+        yfinance-backed store; other Yahoo APIs go through yfinance's fetcher."""
         if cls._session is None:
-            cls._session = cls._build_session()
+            cls._session = _ys.YahooSession()
         return cls._session
 
     @classmethod
     def _reset_session(cls):
-        """Force a fresh session — called after repeated connection failures."""
-        try:
-            if cls._session:
-                cls._session.close()
-        except Exception:
-            pass
-        cls._session = None
-        cls._crumb = None
-        cls._crumb_ts = 0
         cls._err_count = 0
-        logger.info("YFData session reset after repeated connection errors")
 
     @classmethod
     def _get_crumb(cls) -> Optional[str]:
-        if cls._crumb and (time.time() - cls._crumb_ts) < cls.CRUMB_TTL:
-            return cls._crumb
-        try:
-            s = cls._get_session()
-            # Crumb endpoint must NOT have Accept: application/json — temporarily clear it
-            saved_accept = s.headers.get("Accept")
-            s.headers.pop("Accept", None)
-            r = s.get(f"{cls.BASE}/v1/test/getcrumb", timeout=10)
-            if saved_accept:
-                s.headers["Accept"] = saved_accept
-            if r.status_code == 200 and r.text.strip() and not r.text.startswith("{"):
-                cls._crumb = r.text.strip()
-                cls._crumb_ts = time.time()
-                logger.info(f"YF crumb refreshed: {cls._crumb[:8]}…")
-                return cls._crumb
-        except Exception as e:
-            logger.warning(f"YF crumb fetch failed: {e}")
-        return None
+        return None  # yfinance handles cookies/crumb internally
 
     @classmethod
     def _cached(cls, key: str) -> Optional[Any]:
@@ -296,119 +245,21 @@ class YFData:
 
     @classmethod
     def yf_sym(cls, symbol: str) -> str:
-        s = symbol.upper()
+        s = SYMBOL_ALIASES.get(symbol.upper(), symbol.upper())
+        if s.startswith("^") or s.endswith((".NS", ".BO")) or "=" in s:
+            return s
+        if s in INDEX_SYMBOLS:
+            return INDEX_SYMBOLS[s]
         return YF_OVERRIDES.get(s, s + ".NS")
 
     @classmethod
     def _chart_raw(cls, raw_symbol: str, range_: str, interval: str) -> Optional[Dict]:
-        """Fetch chart without .NS suffix — for global symbols like CL=F, ^GSPC, USDINR=X"""
-        key = f"chart_raw_{raw_symbol}_{range_}_{interval}"
-        cached = cls._cached(key)
-        if cached is not None:
-            return cached
-        try:
-            url = f"{cls.BASE}/v8/finance/chart/{raw_symbol}"
-            r = cls._get_session().get(
-                url,
-                params={"interval": interval, "range": range_, "includePrePost": False},
-                timeout=20
-            )
-            if r.status_code != 200:
-                return cls._stale(key)
-            result = r.json().get("chart", {}).get("result")
-            if not result:
-                return cls._stale(key)
-            cls._store(key, result[0])
-            return result[0]
-        except Exception as e:
-            logger.error(f"YF chart_raw {raw_symbol}: {e}")
-            cls._err_count += 1
-            if cls._err_count >= cls._RESET_THRESHOLD:
-                cls._reset_session()
-            return cls._stale(key)
-
-    @classmethod
-    def _chart_via_yfinance(cls, symbol: str, range_: str, interval: str) -> Optional[Dict]:
-        """Fallback: use yfinance library (handles cookies/crumb internally)."""
-        try:
-            import yfinance as yf
-            yf_sym = cls.yf_sym(symbol)
-            # Map range → yf period
-            period_map = {"1d": "1d", "5d": "5d", "1mo": "1mo", "3mo": "3mo",
-                          "6mo": "6mo", "1y": "1y", "2y": "2y", "5y": "5y"}
-            period = period_map.get(range_, "1y")
-            df = yf.Ticker(yf_sym).history(period=period, interval=interval, auto_adjust=False)
-            if df is None or df.empty:
-                return None
-            # Convert DataFrame → fake chart result dict that history() can parse
-            timestamps = [int(dt.timestamp()) for dt in df.index]
-            result = {
-                "meta": {"symbol": yf_sym, "regularMarketPrice": float(df["Close"].iloc[-1]),
-                         "previousClose": float(df["Close"].iloc[-2]) if len(df) > 1 else float(df["Close"].iloc[-1]),
-                         "regularMarketVolume": int(df["Volume"].iloc[-1]),
-                         "fiftyTwoWeekHigh": float(df["High"].max()),
-                         "fiftyTwoWeekLow": float(df["Low"].min()),
-                         "marketCap": 0, "currency": "INR"},
-                "timestamp": timestamps,
-                "indicators": {"quote": [{
-                    "open":   [float(v) if v == v else None for v in df["Open"]],
-                    "high":   [float(v) if v == v else None for v in df["High"]],
-                    "low":    [float(v) if v == v else None for v in df["Low"]],
-                    "close":  [float(v) if v == v else None for v in df["Close"]],
-                    "volume": [int(v) if v == v else 0 for v in df["Volume"]],
-                }]},
-            }
-            return result
-        except Exception as e:
-            logger.debug(f"yfinance fallback failed for {symbol}: {e}")
-            return None
+        """Chart for a raw Yahoo symbol (CL=F, ^GSPC, USDINR=X …)."""
+        return _ys.chart_payload(raw_symbol, range_, interval)
 
     @classmethod
     def chart(cls, symbol: str, range_: str = "1y", interval: str = "1d") -> Optional[Dict]:
-        key = f"chart_{symbol}_{range_}_{interval}"
-        cached = cls._cached(key)
-        if cached is not None:
-            return cached
-        # Brief jitter to avoid thundering-herd on parallel calls
-        import random
-        time.sleep(random.uniform(0.05, 0.20))
-        try:
-            url = f"{cls.BASE}/v8/finance/chart/{cls.yf_sym(symbol)}"
-            r = cls._get_session().get(
-                url,
-                params={"interval": interval, "range": range_, "includePrePost": False},
-                timeout=20
-            )
-            if r.status_code == 429:
-                # Rate limited — fall back to yfinance library
-                result = cls._chart_via_yfinance(symbol, range_, interval)
-                if result:
-                    cls._store(key, result)
-                    return result
-                return cls._stale(key)
-            if r.status_code != 200:
-                result = cls._chart_via_yfinance(symbol, range_, interval)
-                if result:
-                    cls._store(key, result)
-                    return result
-                return cls._stale(key)
-            data = r.json()
-            result = data.get("chart", {}).get("result")
-            if not result:
-                return cls._stale(key)
-            cls._store(key, result[0])
-            return result[0]
-        except Exception as e:
-            logger.error(f"YF chart {symbol}: {e}")
-            cls._err_count += 1
-            if cls._err_count >= cls._RESET_THRESHOLD:
-                cls._reset_session()
-            # Try yfinance library as last resort
-            result = cls._chart_via_yfinance(symbol, range_, interval)
-            if result:
-                cls._store(key, result)
-                return result
-            return cls._stale(key)
+        return _ys.chart_payload(cls.yf_sym(symbol), range_, interval)
 
     @classmethod
     def live_price(cls, symbol: str) -> Optional[Dict]:
@@ -578,38 +429,19 @@ class YFData:
         yf_sym = INDEX_SYMBOLS.get(name)
         if not yf_sym:
             return None
-        key = f"idx_{name}"
-        cached = cls._cached(key)
-        if cached is not None:
-            return cached
-        try:
-            url = f"{cls.BASE}/v8/finance/chart/{yf_sym}"
-            r = cls._get_session().get(
-                url,
-                params={"interval": "1d", "range": "5d"},
-                timeout=15
-            )
-            if r.status_code != 200:
-                return None
-            data = r.json()
-            result_data = data.get("chart", {}).get("result")
-            if not result_data:
-                return None
-            meta = result_data[0].get("meta", {})
-            price = meta.get("regularMarketPrice", 0)
-            prev = meta.get("chartPreviousClose", 0)
-            chg = price - prev
-            result = {
-                "name": name,
-                "value": round(float(price), 2),
-                "change": round(float(chg), 2),
-                "change_pct": round(float(chg / prev * 100) if prev else 0, 2),
-            }
-            cls._store(key, result)
-            return result
-        except Exception as e:
-            logger.error(f"YF index {name}: {e}")
+        data = _ys.chart_payload(yf_sym, "5d", "1d")
+        if not data:
             return None
+        meta = data.get("meta", {})
+        price = meta.get("regularMarketPrice") or 0
+        prev = meta.get("chartPreviousClose") or price
+        chg = price - prev
+        return {
+            "name": name,
+            "value": round(float(price), 2),
+            "change": round(float(chg), 2),
+            "change_pct": round(float(chg / prev * 100) if prev else 0, 2),
+        }
 
     @classmethod
     def dataframe(cls, symbol: str, period: str = "1y") -> pd.DataFrame:
@@ -649,6 +481,15 @@ class NSEClient:
         self._last_refresh = 0.0
         self._initialized = False
 
+    # Circuit breaker: NSE blocks automated clients (HTTP 403 / timeouts).
+    # Once blocked we fail fast for a cool-down period instead of making every
+    # request wait ~45s on retries.
+    def available(self) -> bool:
+        return _nse_gate.available()
+
+    def _trip(self, why: str):
+        _nse_gate.trip(why)
+
     async def _session_ok(self):
         if not self._session or self._session.closed:
             conn = aiohttp.TCPConnector(ssl=False)
@@ -658,38 +499,36 @@ class NSEClient:
 
     async def _refresh(self):
         try:
-            t = aiohttp.ClientTimeout(total=12)
+            t = aiohttp.ClientTimeout(total=4)
             async with self._session.get(self.BASE, headers=self._headers, timeout=t) as r:
+                if r.status in (401, 403):
+                    self._trip(f"homepage HTTP {r.status}")
+                    return
                 self._cookies = {k: v.value for k, v in r.cookies.items()}
-            await asyncio.sleep(0.5)
-            async with self._session.get(
-                f"{self.BASE}/option-chain", headers=self._headers,
-                cookies=self._cookies, timeout=t
-            ) as r:
-                for k, v in r.cookies.items():
-                    self._cookies[k] = v.value
             self._initialized = True
             self._last_refresh = time.time()
         except Exception as e:
-            logger.warning(f"NSE session: {e}")
+            self._trip(f"session: {type(e).__name__}")
 
     async def fetch(self, path: str, params: Dict = None) -> Optional[Any]:
+        if not self.available():
+            return None
         await self._session_ok()
+        if not self.available():
+            return None
         url = f"{self.BASE}/api/{path}"
-        t = aiohttp.ClientTimeout(total=15)
-        for attempt in range(2):
-            try:
-                async with self._session.get(
-                    url, params=params, headers=self._headers,
-                    cookies=self._cookies, timeout=t
-                ) as r:
-                    if r.status == 200:
-                        return await r.json(content_type=None)
-                    if r.status == 403 and attempt == 0:
-                        self._initialized = False
-                        await self._refresh()
-            except Exception as e:
-                logger.warning(f"NSE {path}: {e}")
+        t = aiohttp.ClientTimeout(total=5)
+        try:
+            async with self._session.get(
+                url, params=params, headers=self._headers,
+                cookies=self._cookies, timeout=t, allow_redirects=False
+            ) as r:
+                if r.status == 200:
+                    return await r.json(content_type=None)
+                if r.status in (301, 302, 401, 403):
+                    self._trip(f"{path} HTTP {r.status}")
+        except Exception as e:
+            self._trip(f"{path}: {type(e).__name__}")
         return None
 
     async def indices(self):
@@ -1019,7 +858,7 @@ def portfolio_mgr(symbol: str, agents: List[Dict], risk: Dict, live: Dict) -> Di
     stop = round(price - 2 * atr, 2)
     target = round(price * 1.15, 2)
     rr = round((target - price) / (price - stop), 2) if price > stop else 0
-    pos_pct = min(8.0, round(2.0 / max((price - stop) / price * 100, 0.5), 1))
+    pos_pct = min(8.0, round(2.0 / max((price - stop) / price * 100, 0.5), 1)) if price > 0 else 0.0
 
     return {
         "decision": decision,
@@ -1038,6 +877,8 @@ def portfolio_mgr(symbol: str, agents: List[Dict], risk: Dict, live: Dict) -> Di
 async def full_analysis(symbol: str) -> Dict:
     loop = asyncio.get_event_loop()
     live = await loop.run_in_executor(None, lambda: YFData.live_price(symbol)) or {}
+    if not live.get("price"):
+        raise HTTPException(503, f"No price data for {symbol} right now (data source unavailable)")
     df = await loop.run_in_executor(None, lambda: YFData.dataframe(symbol, "1y"))
     tech = TA.compute(df)
     fund = await loop.run_in_executor(None, lambda: YFData.fundamentals(symbol))
@@ -1616,12 +1457,11 @@ async def _sse_push(data: Dict):
 
 async def price_broadcaster():
     global _price_snapshot, _price_snapshot_ts
-    # Pre-warm: fetch top N50 on startup
-    warmup_syms = NIFTY50_SYMBOLS[:20]
-    warmup = await fetch_prices_parallel(warmup_syms)
-    _price_snapshot.update(warmup)
-    _price_snapshot_ts = time.time()
-    logger.info(f"Price cache warmed: {len(warmup)} symbols")
+    # Wait for the shared store to have data before the first broadcast
+    for _ in range(60):
+        if _ys.loaded_count() >= 20:
+            break
+        await asyncio.sleep(0.5)
 
     _broadcast_errors = 0
     while True:
@@ -1659,23 +1499,101 @@ async def news_background_updater():
             logger.error(f"News updater: {e}")
         await asyncio.sleep(120)
 
-async def history_cache_warmer():
-    """Pre-warm history cache for all symbols + screener cache on startup"""
-    await asyncio.sleep(20)  # let prices warm up first
-    loop = asyncio.get_event_loop()
+_MACRO_WARM_TICKERS = [
+    "^GSPC", "^DJI", "^NDX", "^RUT", "^VIX", "^FTSE", "^GDAXI", "^FCHI", "^STOXX50E", "^N225",
+    "^HSI", "000001.SS", "^KS11", "^TWII", "^AXJO", "^STI", "^BVSP", "^MXX", "^TNX", "^IRX", "^TYX",
+    "CL=F", "BZ=F", "NG=F", "GC=F", "SI=F", "HG=F", "PL=F", "PA=F", "ALI=F", "ZC=F", "ZS=F", "ZW=F",
+    "KC=F", "SB=F", "CT=F", "HO=F", "RB=F", "USDINR=X", "EURINR=X", "GBPINR=X", "JPYINR=X",
+    "EURUSD=X", "GBPUSD=X", "AUDUSD=X", "JPY=X", "CNY=X", "DX-Y.NYB", "BTC-USD", "ETH-USD",
+    "HYG", "LQD", "TLT", "BDRY", "^CNXAUTO", "^CNXENERGY", "^CNXFIN", "^CNXFMCG", "^CNXINFRA",
+    "^CNXMEDIA", "^CNXMETAL", "^CNXPHARMA", "^CNXPSE", "^CNXREALTY", "^CNXIT", "^NSEBANK",
+]
 
-    # Phase 1: batch history fetches (10 at a time) to avoid overwhelming YF
-    logger.info(f"Warming history cache for {len(ALL_SYMBOLS)} symbols (batched)…")
-    BATCH = 8
-    for i in range(0, len(ALL_SYMBOLS), BATCH):
-        batch = ALL_SYMBOLS[i:i + BATCH]
-        tasks = (
-            [loop.run_in_executor(None, lambda s=sym: YFData.history(s, "3mo")) for sym in batch] +
-            [loop.run_in_executor(None, lambda s=sym: YFData.history(s, "1y"))  for sym in batch]
-        )
-        await asyncio.gather(*tasks, return_exceptions=True)
-        await asyncio.sleep(0.4)   # small pause between batches
-    logger.info("History cache warm complete")
+
+def _warm_universe() -> List[str]:
+    return ([YFData.yf_sym(s) for s in ALL_SYMBOLS] + list(INDEX_SYMBOLS.values()) + _MACRO_WARM_TICKERS)
+
+
+async def store_refresher():
+    """Keep the shared daily store fresh: every 60s in market hours (hot set),
+    full universe every 10 min in market hours / 60 min otherwise."""
+    loop = asyncio.get_event_loop()
+    hot = list(INDEX_SYMBOLS.values()) + [YFData.yf_sym(s) for s in NIFTY50_SYMBOLS]
+    last_full = time.time()
+    while True:
+        await asyncio.sleep(60)
+        try:
+            full_every = 600 if _ys.market_open_ist() else 3600
+            if time.time() - last_full > full_every:
+                n = await loop.run_in_executor(None, lambda: _ys.refresh_all(None, workers=3))
+                last_full = time.time()
+                logger.info(f"Store full refresh: {n} tickers")
+            elif _ys.market_open_ist():
+                await loop.run_in_executor(None, lambda: _ys.refresh_all(hot, workers=3))
+            await loop.run_in_executor(None, _ys.save_snapshot)
+        except Exception as e:
+            logger.warning(f"store refresher: {e}")
+
+
+# Endpoints each page requests on first load (default symbols/params).
+_PREWARM_PATHS = [
+    "/api/indices", "/api/market/overview", "/api/market/status", "/api/macro", "/api/breadth",
+    "/api/fear-greed", "/api/sector/spotlight", "/api/sectors", "/api/news/market/feed",
+    "/api/screener/gainers", "/api/screener/losers", "/api/screener/nifty50", "/api/screener/psu",
+    "/api/screener/momentum", "/api/screener/meanrev", "/api/screener/breakout", "/api/screener/volume",
+    "/api/pairs", "/api/volume-scan", "/api/events", "/api/geo-news", "/api/global-macro",
+    "/api/yield-curve", "/api/cross-correlation?period=1y", "/api/macro-regime",
+    "/api/cross-asset-momentum", "/api/india-macro-sensitivity", "/api/shipping",
+    "/api/geopolitical-risk", "/api/fii-sector-flow", "/api/arbitrage-scan", "/api/repeating-patterns",
+    "/api/recommendations?limit=50", "/api/sector-rotation", "/api/market-regime/NIFTY50?period=1y",
+    "/api/volatility-regime/NIFTY50", "/api/patterns/NIFTY", "/api/vol-surface/NIFTY",
+    "/api/calendar/events?days=30", "/api/calendar/events?days=60", "/api/calendar/earnings",
+    "/api/calendar/ipos", "/api/alternative/snapshot",
+    "/api/screener/advanced/garp?universe=nifty100&limit=30", "/api/timesfm/sector?horizon=30",
+]
+for _sym in ("RELIANCE", "HDFCBANK"):
+    _PREWARM_PATHS += [p.replace("SYM", _sym) for p in (
+        "/api/quote/SYM", "/api/history/SYM?period=1y&interval=1d", "/api/technicals/SYM",
+        "/api/fundamentals/SYM", "/api/analysis/SYM", "/api/news/SYM", "/api/analysts/SYM",
+        "/api/trends/SYM", "/api/earnings/SYM", "/api/patterns/SYM?period=3mo", "/api/recommend/SYM",
+        "/api/factor-model/SYM", "/api/kelly/SYM", "/api/mean-reversion/SYM", "/api/adaptive-strategy/SYM",
+        "/api/montecarlo/SYM?days=30", "/api/sharpe/SYM", "/api/orderflow/SYM", "/api/dark-pool/SYM",
+        "/api/seasonality/SYM", "/api/liquidity/SYM", "/api/risk/stock/SYM", "/api/fundamental/deep/SYM",
+        "/api/alternative/stock/SYM", "/api/institutional-holdings/SYM", "/api/mf-intelligence/SYM",
+        "/api/corporate-actions/SYM", "/api/dividend-analysis/SYM", "/api/vol-surface/SYM",
+        "/api/timesfm/predict/SYM?horizon=30", "/api/strategy/long_straddle/SYM?days=30",
+    )]
+
+
+async def _prewarm_loop():
+    import os, sys
+    port = os.environ.get("PORT") or (sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else "8001")
+    base = f"http://127.0.0.1:{port}"
+    await asyncio.sleep(1)
+    while True:
+        try:
+            await _rc_prewarm(base, _PREWARM_PATHS, concurrency=6)
+        except Exception as e:
+            logger.warning(f"prewarm: {e}")
+        await asyncio.sleep(300 if _ys.market_open_ist() else 1800)
+
+
+async def history_cache_warmer():
+    """Bulk-load the shared daily store, then pre-compute heavy caches."""
+    loop = asyncio.get_event_loop()
+    t0 = time.time()
+    await loop.run_in_executor(None, _ys.load_snapshot)          # instant, no network
+    n_short = _ys.deepen_short()                                  # older 2y snapshots → 5y, throttled in background
+    if n_short:
+        logger.info(f"Deepening history to 5y for {n_short} tickers in background")
+    await loop.run_in_executor(None, lambda: _ys.warm(_warm_universe(), workers=8))  # only missing tickers
+    logger.info(f"Data store ready: {_ys.loaded_count()} tickers in {time.time() - t0:.1f}s")
+    try:
+        await loop.run_in_executor(None, _ys.save_snapshot)
+    except Exception as e:
+        logger.warning(f"snapshot save: {e}")
+    asyncio.create_task(store_refresher())
+    asyncio.create_task(_prewarm_loop())
 
     # Phase 2: pre-compute all screener results so first page load is instant
     logger.info("Pre-computing screener caches…")
@@ -1704,6 +1622,18 @@ async def history_cache_warmer():
 # FASTAPI APP
 # ──────────────────────────────────────────────────────────────────
 
+# FastAPI runs return values through jsonable_encoder *before* the response
+# class; teach it numpy scalar/array types (numpy bool_/int64 caused 500s).
+import fastapi.encoders as _fe
+for _t, _fn in {
+    np.bool_: bool, np.ndarray: lambda a: a.tolist(),
+    **{t: int for t in (np.int8, np.int16, np.int32, np.int64, np.uint8, np.uint16, np.uint32, np.uint64)},
+    **{t: float for t in (np.float16, np.float32, np.float64)},
+}.items():
+    _fe.ENCODERS_BY_TYPE[_t] = _fn
+_fe.encoders_by_class_tuples = _fe.generate_encoders_by_class_tuples(_fe.ENCODERS_BY_TYPE)
+
+
 class _NumpyEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, np.integer): return int(obj)
@@ -1712,11 +1642,39 @@ class _NumpyEncoder(json.JSONEncoder):
         if isinstance(obj, np.ndarray): return obj.tolist()
         return super().default(obj)
 
+def _json_safe(obj):
+    """Recursively replace NaN/±Inf (Python or numpy) with None and convert
+    numpy/pandas scalars & arrays so the payload is strict-JSON serialisable."""
+    if isinstance(obj, float):
+        return obj if obj == obj and obj not in (float("inf"), float("-inf")) else None
+    if isinstance(obj, dict):
+        return {(k if isinstance(k, (str, int, float, bool)) or k is None else str(k)): _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [_json_safe(v) for v in obj]
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.floating):
+        return _json_safe(float(obj))
+    if isinstance(obj, np.ndarray):
+        return _json_safe(obj.tolist())
+    if isinstance(obj, (pd.Timestamp, datetime)):
+        return obj.isoformat()
+    if isinstance(obj, pd.Series):
+        return _json_safe(obj.tolist())
+    if isinstance(obj, pd.DataFrame):
+        return _json_safe(obj.to_dict(orient="records"))
+    return obj
+
+
 class NumpyJSONResponse(JSONResponse):
     def render(self, content) -> bytes:
-        return json.dumps(content, cls=_NumpyEncoder, allow_nan=False, default=str).encode("utf-8")
+        return json.dumps(_json_safe(content), cls=_NumpyEncoder, allow_nan=False, default=str).encode("utf-8")
 
 app = FastAPI(title="Indian Hedge Fund API v3", version="3.0.0", default_response_class=NumpyJSONResponse)
+from response_cache import ResponseCacheMiddleware, prewarm as _rc_prewarm, stats as _rc_stats
+app.add_middleware(ResponseCacheMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -1734,8 +1692,10 @@ async def shutdown():
 
 
 @app.get("/health")
-async def health():
-    return {"status": "ok", "timestamp": datetime.now().isoformat()}
+def health():
+    return {"status": "ok", "timestamp": datetime.now().isoformat(),
+            "data_store_tickers": _ys.loaded_count(), "market_open": _ys.market_open_ist(),
+            "nse": _nse_gate.status(), "yahoo_rate_limited": _ys.rate_limited(), "response_cache": _rc_stats()}
 
 
 @app.get("/api/indices")
@@ -1769,17 +1729,13 @@ async def fii_dii():
     data = await nse.fii_dii()
     if data:
         return data
-    return {
-        "data": [
-            {"category": "FII/FPI", "buyValue": 12450.23, "sellValue": 13230.45, "netValue": -780.22},
-            {"category": "DII", "buyValue": 11890.67, "sellValue": 10234.12, "netValue": 1656.55},
-        ],
-        "note": "Estimated data — NSE API unavailable"
-    }
+    # Previously returned hard-coded "estimated" numbers; now explicit about it.
+    return {"data": [], "available": False,
+            "note": "FII/DII provisional flows come from NSE, which is not reachable from this server"}
 
 
 @app.get("/api/market/status")
-async def market_status():
+def market_status():
     now = datetime.now()
     h, m, wd = now.hour, now.minute, now.weekday()
     ist_offset = 5.5
@@ -1929,11 +1885,11 @@ async def nifty50():
 @app.get("/api/screener/psu")
 async def psu_screener():
     psu_list = ["NTPC", "ONGC", "COALINDIA", "POWERGRID", "BPCL", "BHEL", "SAIL",
-                "GAIL", "IOC", "HPCL", "NMDC", "NALCO", "RECLTD", "PFC", "BEL",
+                "GAIL", "IOC", "HINDPETRO", "NMDC", "NATIONALUM", "RECLTD", "PFC", "BEL",
                 "BEML", "CONCOR", "IRCTC", "RAILTEL", "IRFC", "NHPC", "SJVN",
                 "RVNL", "NBCC", "HUDCO", "HAL", "PNB", "CANBK", "BANKBARODA",
                 "BANKINDIA", "IOB", "OIL", "PETRONET", "GRSE", "COCHINSHIP",
-                "MAZAGON", "SBIN", "MOIL"]
+                "MAZDOCK", "SBIN", "MOIL"]
     loop = asyncio.get_event_loop()
     results = []
     for sym in psu_list:
@@ -1945,7 +1901,7 @@ async def psu_screener():
 
 
 @app.get("/api/screener/universe")
-async def universe():
+def universe():
     """Return all symbols with company names (no price fetch — just metadata)"""
     return [
         {"symbol": s, "company_name": COMPANY_NAMES.get(s, s),
@@ -2071,7 +2027,7 @@ async def execute_trade(req: TradeReq):
 
 
 @app.get("/api/portfolio/trades")
-async def trade_history(limit: int = 50):
+def trade_history(limit: int = 50):
     return sorted(_pf["trades"], key=lambda x: x["ts"], reverse=True)[:limit]
 
 
@@ -2096,7 +2052,7 @@ _MACRO_TTL = 120  # 2 min
 
 
 @app.get("/api/macro")
-async def get_macro():
+def get_macro():
     global _macro_cache, _macro_ts
     if _macro_cache and (time.time() - _macro_ts) < _MACRO_TTL:
         return _macro_cache
@@ -2129,7 +2085,7 @@ async def get_macro():
 # ──────────────────────────────────────────────────────────────────
 
 @app.get("/api/montecarlo/{symbol}")
-async def monte_carlo(symbol: str, days: int = 30, simulations: int = 2000):
+def monte_carlo(symbol: str, days: int = 30, simulations: int = 2000):
     symbol = symbol.upper()
     hist = YFData.history(symbol, "2y")
     if not hist:
@@ -2150,7 +2106,7 @@ _CORR_TTL = 1800  # 30 min
 
 
 @app.get("/api/correlation")
-async def get_correlation(symbols: str = "HDFCBANK,ICICIBANK,AXISBANK,KOTAKBANK,TCS,INFY,WIPRO,HCLTECH,NTPC,POWERGRID,RELIANCE,ONGC"):
+def get_correlation(symbols: str = "HDFCBANK,ICICIBANK,AXISBANK,KOTAKBANK,TCS,INFY,WIPRO,HCLTECH,NTPC,POWERGRID,RELIANCE,ONGC"):
     global _corr_cache, _corr_ts
     sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()][:20]
     cache_key = ",".join(sorted(sym_list))
@@ -2189,9 +2145,9 @@ KNOWN_PAIRS = [
     ("BAJFINANCE", "BAJAJFINSV"),
     ("SUNPHARMA", "CIPLA"),
     ("DRREDDY", "DIVISLAB"),
-    ("MARUTI", "TATAMOTORS"),
+    ("MARUTI", "TMPV"),
     ("IOC", "BPCL"),
-    ("IOC", "HPCL"),
+    ("IOC", "HINDPETRO"),
     ("COALINDIA", "NMDC"),
     ("LT", "SIEMENS"),
     ("ADANIENT", "ADANIPORTS"),
@@ -2204,7 +2160,7 @@ _PAIRS_TTL = 900  # 15 min
 
 
 @app.get("/api/pairs")
-async def get_pairs(action_only: bool = False):
+def get_pairs(action_only: bool = False):
     global _pairs_cache, _pairs_ts
     if _pairs_cache and (time.time() - _pairs_ts) < _PAIRS_TTL:
         data = _pairs_cache
@@ -2240,7 +2196,7 @@ async def get_pairs(action_only: bool = False):
 
 
 @app.get("/api/pairs/{sym1}/{sym2}")
-async def get_pair_detail(sym1: str, sym2: str, lookback: int = 120):
+def get_pair_detail(sym1: str, sym2: str, lookback: int = 120):
     sym1, sym2 = sym1.upper(), sym2.upper()
     h1 = YFData.history(sym1, "1y")
     h2 = YFData.history(sym2, "1y")
@@ -2448,10 +2404,10 @@ async def screener_volume_surge():
 @app.get("/api/options/analytics/{symbol}")
 async def options_analytics(symbol: str):
     symbol = symbol.upper()
-    chain = await nse_client.option_chain(symbol)
+    chain = await nse.option_chain(symbol)
     if not chain:
         # Fallback to known symbols
-        chain = await nse_client.fetch("option-chain-indices", {"symbol": "NIFTY"}) if symbol == "NIFTY" else None
+        chain = await nse.fetch("option-chain-indices", {"symbol": "NIFTY"}) if symbol == "NIFTY" else None
     if not chain:
         raise HTTPException(404, "Option chain unavailable — NSE requires active session")
     result = _ana.analyze_option_chain(chain)
@@ -2469,7 +2425,7 @@ _BREADTH_TTL = 600  # 10 min
 
 
 @app.get("/api/breadth")
-async def market_breadth():
+def market_breadth():
     global _breadth_cache, _breadth_ts
     if _breadth_cache and (time.time() - _breadth_ts) < _BREADTH_TTL:
         return _breadth_cache
@@ -2498,15 +2454,15 @@ async def market_breadth():
 # ──────────────────────────────────────────────────────────────────
 
 SECTORS: Dict[str, List[str]] = {
-    "IT": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTIM", "OFSS"],
+    "IT": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTM", "OFSS"],
     "Banking": ["HDFCBANK", "ICICIBANK", "KOTAKBANK", "AXISBANK", "SBIN", "INDUSINDBK", "BANKBARODA", "PNB"],
-    "Oil & Gas": ["RELIANCE", "ONGC", "BPCL", "IOC", "HPCL", "GAIL", "OIL"],
-    "Auto": ["MARUTI", "TATAMOTORS", "MM", "BAJAJ-AUTO", "HEROMOTOCO", "EICHERMOT", "TVSMOTOR"],
+    "Oil & Gas": ["RELIANCE", "ONGC", "BPCL", "IOC", "HINDPETRO", "GAIL", "OIL"],
+    "Auto": ["MARUTI", "TMPV", "MM", "BAJAJ-AUTO", "HEROMOTOCO", "EICHERMOT", "TVSMOTOR"],
     "Pharma": ["SUNPHARMA", "CIPLA", "DRREDDY", "DIVISLAB", "LUPIN", "ZYDUSLIFE"],
     "Power": ["NTPC", "POWERGRID", "NHPC", "SJVN", "TATAPOWER", "JSWENERGY", "ADANIGREEN"],
-    "Defence": ["HAL", "BEL", "BEML", "GRSE", "MAZAGON", "COCHINSHIP", "MIDHANI"],
+    "Defence": ["HAL", "BEL", "BEML", "GRSE", "MAZDOCK", "COCHINSHIP", "MIDHANI"],
     "Infra/Capital": ["LT", "SIEMENS", "BHEL", "NBCC", "RVNL", "CONCOR"],
-    "Metals": ["TATASTEEL", "JSWSTEEL", "HINDALCO", "SAIL", "NMDC", "NALCO", "VEDL"],
+    "Metals": ["TATASTEEL", "JSWSTEEL", "HINDALCO", "SAIL", "NMDC", "NATIONALUM", "VEDL"],
     "FMCG": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR", "MARICO", "COLPAL"],
     "Financials": ["BAJFINANCE", "BAJAJFINSV", "MUTHOOTFIN", "CHOLAFIN", "PFC", "RECLTD"],
     "Cement": ["ULTRACEMCO", "SHREECEM", "AMBUJACEM", "ACC"],
@@ -2521,7 +2477,7 @@ _SECTOR_TTL = 300  # 5 min
 
 
 @app.get("/api/sectors")
-async def sector_heatmap():
+def sector_heatmap():
     global _sector_cache, _sector_ts
     if _sector_cache and (time.time() - _sector_ts) < _SECTOR_TTL:
         return _sector_cache
@@ -3195,7 +3151,7 @@ _SECTOR_PROXIES = {
 
 
 @app.get("/api/events")
-async def list_events():
+def list_events():
     return {"events": _EVENTS}
 
 
@@ -3636,7 +3592,7 @@ async def get_shipping():
 
 
 @app.get("/api/geopolitical-risk")
-async def get_geopolitical_risk():
+def get_geopolitical_risk():
     """Geopolitical risk dashboard with historical event patterns"""
     return _macro.get_geopolitical_dashboard()
 
@@ -3678,7 +3634,7 @@ async def get_institutional_holdings(symbol: str):
 
 
 @app.get("/api/mf-intelligence/{symbol}")
-async def get_mf_intelligence(symbol: str):
+def get_mf_intelligence(symbol: str):
     """Which major mutual funds hold this stock"""
     return _inst.get_mf_intelligence(symbol)
 
@@ -4293,6 +4249,16 @@ def _get_eco_cal():
 # OPTIONS ENGINE ENDPOINTS
 # ──────────────────────────────────────────────────────────────────
 
+def _model_options_dashboard(symbol: str) -> Dict:
+    """Theoretical chain when NSE's live chain is unavailable (clearly labelled)."""
+    import model_options as _mo
+    vi = _vol_inputs(symbol)
+    if vi.get("error"):
+        return {"error": vi["error"] + " (and NSE option chain unavailable)", "symbol": symbol.upper()}
+    return _mo.build_chain(symbol, vi["spot"], vi["atm_iv"],
+                           {"iv_rank": vi["vol_rank"], "iv_percentile": vi["vol_percentile"]})
+
+
 @app.get("/api/options/dashboard/{symbol}")
 async def get_options_dashboard(symbol: str, expiry: str = ""):
     """Full options dashboard: chain, max pain, IV, Greeks, OI, PCR"""
@@ -4304,9 +4270,9 @@ async def get_options_dashboard(symbol: str, expiry: str = ""):
         try:
             client = mod.NSEOptionsClient()
             analytics = mod.OptionsAnalytics()
-            raw = client.get_option_chain(symbol.upper())
+            raw = client.get_option_chain(symbol.upper()) if _nse_gate.available() else None
             if not raw:
-                return {"error": "No option chain data from NSE"}
+                return _model_options_dashboard(symbol)
             dashboard = analytics.build_options_dashboard(symbol.upper(), raw)
             return dashboard
         except Exception as e:
@@ -4619,13 +4585,13 @@ NIFTY50_BT = [
     "RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","HINDUNILVR","BAJFINANCE","BHARTIARTL",
     "SBIN","KOTAKBANK","ITC","LT","AXISBANK","TITAN","ASIANPAINT","MARUTI","ULTRACEMCO",
     "WIPRO","HCLTECH","NESTLEIND","NTPC","ONGC","POWERGRID","COALINDIA","TATASTEEL",
-    "JSWSTEEL","SUNPHARMA","CIPLA","DRREDDY","DIVISLAB","TATAMOTORS","EICHERMOT","HEROMOTOCO",
-    "BAJAJFINSV","HINDALCO","BRITANNIA","APOLLOHOSP","TATACONSUM","PIDILITIND","LTIM",
+    "JSWSTEEL","SUNPHARMA","CIPLA","DRREDDY","DIVISLAB","TMPV","EICHERMOT","HEROMOTOCO",
+    "BAJAJFINSV","HINDALCO","BRITANNIA","APOLLOHOSP","TATACONSUM","PIDILITIND","LTM",
 ]
 
 UNIVERSE_MAP = {
     "nifty50": NIFTY50_BT,
-    "nifty100": NIFTY50_BT + ["DMART","SIEMENS","HAVELLS","DABUR","MARICO","COLPAL","ZOMATO","INDIGO","HAL","BEL"],
+    "nifty100": NIFTY50_BT + ["DMART","SIEMENS","HAVELLS","DABUR","MARICO","COLPAL","ETERNAL","INDIGO","HAL","BEL"],
     "all": ALL_SYMBOLS[:60],
 }
 
@@ -4658,7 +4624,7 @@ async def run_backtest(req: BacktestRequest):
 
 
 @app.get("/api/backtest/strategies")
-async def get_backtest_strategies():
+def get_backtest_strategies():
     """List available backtest strategies"""
     return {
         "strategies": [
@@ -5448,8 +5414,8 @@ async def get_magic_formula(limit: int = 20):
         try:
             symbols = list(dict.fromkeys(
                 ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","HINDUNILVR","BAJFINANCE","BHARTIARTL","SBIN","KOTAKBANK",
-                 "ITC","LT","AXISBANK","TITAN","ASIANPAINT","MARUTI","WIPRO","HCLTECH","NESTLEIND","TATAMOTORS",
-                 "DMART","SIEMENS","HAVELLS","DABUR","MARICO","COLPAL","ZOMATO","HAL","BEL","ADANIENT"]
+                 "ITC","LT","AXISBANK","TITAN","ASIANPAINT","MARUTI","WIPRO","HCLTECH","NESTLEIND","TMPV",
+                 "DMART","SIEMENS","HAVELLS","DABUR","MARICO","COLPAL","ETERNAL","HAL","BEL","ADANIENT"]
             ))
             return {"results": mod.run_magic_formula_screen(symbols, limit), "screen": "magic_formula"}
         except Exception as e:
@@ -5699,6 +5665,54 @@ async def get_earnings_history(symbol: str):
     return NumpyJSONResponse(content=_numpy_safe(result))
 
 
+_div_cal_cache: Dict = {"ts": 0.0, "data": []}
+
+
+def _yahoo_dividend_calendar(min_yield: float = 0.0) -> List[Dict]:
+    """Upcoming ex-dividend dates from Yahoo quoteSummary (calendarEvents +
+    summaryDetail) for the whole universe, fetched in parallel, cached 6h."""
+    from concurrent.futures import ThreadPoolExecutor
+    if time.time() - _div_cal_cache["ts"] > 6 * 3600 or not _div_cal_cache["data"]:
+        sess = YFData._get_session()
+        today = datetime.now(timezone.utc)
+
+        def one(sym):
+            try:
+                r = sess.get(f"{YFData.BASE}/v10/finance/quoteSummary/{YFData.yf_sym(sym)}",
+                             params={"modules": "calendarEvents,summaryDetail"}, timeout=10)
+                if r.status_code != 200:
+                    return None
+                q = (r.json().get("quoteSummary", {}).get("result") or [{}])[0]
+                ce, sd = q.get("calendarEvents", {}), q.get("summaryDetail", {})
+                ex = (ce.get("exDividendDate") or {}).get("raw")
+                if not ex:
+                    return None
+                ex_dt = datetime.fromtimestamp(ex, tz=timezone.utc)
+                days = (ex_dt - today).days
+                if days < -5 or days > 90:
+                    return None
+                rate = (sd.get("dividendRate") or {}).get("raw")
+                yld = (sd.get("dividendYield") or {}).get("raw")
+                pay = (ce.get("dividendDate") or {}).get("raw")
+                price = (YFData.live_price(sym) or {}).get("price")
+                return {
+                    "symbol": sym, "company": COMPANY_NAMES.get(sym, sym), "action_type": "DIVIDEND",
+                    "ex_date": ex_dt.strftime("%Y-%m-%d"), "days_to_ex_date": days,
+                    "record_date": "", "payment_date": datetime.fromtimestamp(pay, tz=timezone.utc).strftime("%Y-%m-%d") if pay else "",
+                    "dividend_amount": rate, "current_price": price,
+                    "dividend_yield_pct": round(yld * 100, 2) if yld else None,
+                    "remarks": "Annual dividend rate (Yahoo); per-share amount for this ex-date not published",
+                    "source": "yahoo",
+                }
+            except Exception:
+                return None
+
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            rows = [r for r in ex.map(one, NIFTY50_SYMBOLS) if r]
+        _div_cal_cache.update(ts=time.time(), data=sorted(rows, key=lambda x: x["days_to_ex_date"]))
+    return [r for r in _div_cal_cache["data"] if not min_yield or (r["dividend_yield_pct"] or 0) >= min_yield]
+
+
 @app.get("/api/calendar/dividends")
 async def get_dividend_calendar(min_yield: float = 1.0):
     """Upcoming ex-dividend dates"""
@@ -5709,9 +5723,13 @@ async def get_dividend_calendar(min_yield: float = 1.0):
             return {"error": "not available"}
         try:
             dt = mod.DividendTracker()
-            return dt.get_high_yield_upcoming(min_yield)
+            res = dt.get_high_yield_upcoming(min_yield)
+            if res:
+                return res
         except Exception as e:
-            return {"error": str(e)}
+            logger.debug(f"NSE dividend calendar: {e}")
+        # NSE corporate actions unavailable → Yahoo calendarEvents fallback
+        return _yahoo_dividend_calendar(min_yield)
     result = await loop.run_in_executor(None, compute)
     return NumpyJSONResponse(content=_numpy_safe(result))
 
@@ -5809,7 +5827,7 @@ async def get_trading_holidays():
 # ──────────────────────────────────────────────────────────────────
 
 @app.get("/api/system/modules")
-async def get_system_modules():
+def get_system_modules():
     """Check which enhanced modules are loaded"""
     modules = {
         "options_engine": _get_opts() is not None,
@@ -5837,7 +5855,7 @@ async def get_system_modules():
 # ──────────────────────────────────────────────────────────────────
 
 @app.get("/api/health")
-async def api_health():
+def api_health():
     return {"status": "ok", "timestamp": datetime.now().isoformat(), "modules_loaded": 10}
 
 @app.get("/api/price/{symbol}")
@@ -6184,31 +6202,73 @@ async def get_kalman_pairs(sym1: str, sym2: str, period: str = "1y"):
 
 # ── VOLATILITY SURFACE ─────────────────────────────────────────────
 
+def _hv(df, n=30):
+    r = np.log(df["Close"]).diff().dropna()
+    return float(r.tail(n).std() * np.sqrt(252)) if len(r) >= n else float("nan")
+
+
+def _vol_inputs(symbol: str) -> Dict:
+    """Live inputs for modelled vol surfaces / theoretical chains.
+      • NIFTY → India VIX (NIFTY 30-day implied vol, live from Yahoo)
+      • others → HV30 × market implied/realised ratio (India VIX ÷ NIFTY HV30)"""
+    sym = symbol.upper()
+    yf_sym = YFData.yf_sym(sym)
+    df = _ys.get_daily(yf_sym)
+    if df is None or len(df) < 60:
+        return {"error": f"No price data for {sym}"}
+    spot = float(df["Close"].iloc[-1])
+    hv30 = _hv(df)
+    vix_df, nifty_df = _ys.get_daily("^INDIAVIX"), _ys.get_daily("^NSEI")
+    vix = float(vix_df["Close"].iloc[-1]) / 100 if vix_df is not None else None
+    is_nifty = yf_sym == "^NSEI"
+    if is_nifty and vix:
+        atm_iv, anchor = vix, "India VIX (live NIFTY 30-day implied vol)"
+    elif vix and nifty_df is not None:
+        ratio = float(min(max(vix / max(_hv(nifty_df), 1e-6), 0.8), 2.0))
+        atm_iv, anchor = hv30 * ratio, f"HV30 × market IV/RV ratio ({ratio:.2f} = India VIX ÷ NIFTY HV30)"
+    else:
+        atm_iv, anchor = hv30 * 1.2, "HV30 × 1.2 (India VIX unavailable)"
+    if is_nifty and vix_df is not None:
+        hist_iv, cur = vix_df["Close"].iloc[-252:] / 100, atm_iv
+    else:
+        r = np.log(df["Close"]).diff()
+        hist_iv, cur = (r.rolling(30).std() * np.sqrt(252)).dropna().iloc[-252:], hv30
+    rank = pct = None
+    if len(hist_iv) > 20:
+        lo, hi = float(hist_iv.min()), float(hist_iv.max())
+        rank = round((cur - lo) / (hi - lo) * 100, 1) if hi > lo else 50.0
+        pct = round(float((hist_iv < cur).mean() * 100), 1)
+    return {"symbol": sym, "yf_sym": yf_sym, "spot": spot, "hv30": hv30, "vix": vix, "atm_iv": atm_iv,
+            "anchor": anchor, "vol_rank": rank, "vol_percentile": pct, "as_of": df.index[-1].isoformat()}
+
+
 @app.get("/api/vol-surface/{symbol}")
 async def get_vol_surface(symbol: str):
+    """Implied-vol surface (modelled — NSE strike-level IVs are not accessible),
+    anchored to live market vol via _vol_inputs()."""
     loop = asyncio.get_event_loop()
+
     def compute():
-        try:
-            import yfinance as yf
-            tk = yf.Ticker(f"{symbol.upper()}.NS")
-            hist = tk.history(period="1y")
-            if hist is None or len(hist) < 20:
-                return {"error": "No price data"}
-            spot = float(hist["Close"].iloc[-1])
+        vi = _vol_inputs(symbol)
+        if vi.get("error"):
+            return vi
+        surface = _vs.build_vol_surface(vi["spot"], vi["atm_iv"])
+        if vi["vol_rank"] is not None:
+            surface["vol_rank_pct"] = vi["vol_rank"]
+            surface["vol_percentile_pct"] = vi["vol_percentile"]
+        hv30 = vi["hv30"]
+        surface.update({
+            "symbol": vi["symbol"], "yahoo_symbol": vi["yf_sym"],
+            "hv30_pct": round(hv30 * 100, 2),
+            "iv_hv_ratio": round(vi["atm_iv"] / hv30, 2) if hv30 > 0 else None,
+            "india_vix": round(vi["vix"] * 100, 2) if vi["vix"] else None,
+            "data_source": "model",
+            "methodology": "Parametric SVI-style surface anchored to " + vi["anchor"] +
+                           ". Strike-level IVs are modelled — NSE option-chain data is not accessible.",
+            "as_of": vi["as_of"],
+        })
+        return surface
 
-            # Estimate ATM IV from 30-day historical vol as proxy
-            returns = hist["Close"].pct_change().dropna()
-            hv30 = float(returns.tail(30).std() * (252 ** 0.5))
-            # Typical IV premium ~20% over HV
-            atm_iv = hv30 * 1.2
-
-            surface = _vs.build_vol_surface(spot, atm_iv)
-            surface["symbol"] = symbol.upper()
-            surface["hv30_pct"] = round(hv30 * 100, 2)
-            surface["iv_hv_ratio"] = round(atm_iv / hv30, 2) if hv30 > 0 else None
-            return surface
-        except Exception as e:
-            return {"error": str(e)}
     result = await loop.run_in_executor(None, compute)
     return NumpyJSONResponse(content=_numpy_safe(result))
 
@@ -6216,7 +6276,7 @@ async def get_vol_surface(symbol: str):
 # ── OPTIONS STRATEGY BUILDER ───────────────────────────────────────
 
 @app.get("/api/strategy/list")
-async def list_strategies():
+def list_strategies():
     return {"strategies": _vs.STRATEGY_NAMES, "descriptions": _vs.STRATEGY_DESCRIPTIONS}
 
 
@@ -6353,9 +6413,9 @@ async def nifty50_heatmap():
             "DIVISLAB": "Pharma", "CIPLA": "Pharma", "DRREDDY": "Pharma",
             "SUNPHARMA": "Pharma", "TECHM": "IT", "INDUSINDBK": "Banking",
             "BPCL": "Energy", "EICHERMOT": "Auto", "BRITANNIA": "FMCG",
-            "HINDALCO": "Metals", "TATAMOTORS": "Auto", "APOLLOHOSP": "Healthcare",
+            "HINDALCO": "Metals", "TMPV": "Auto", "APOLLOHOSP": "Healthcare",
             "HEROMOTOCO": "Auto", "MM": "Auto", "SHREECEM": "Cement",
-            "TATACONSUM": "FMCG", "PIDILITIND": "Chemicals", "LTIM": "IT",
+            "TATACONSUM": "FMCG", "PIDILITIND": "Chemicals", "LTM": "IT",
         }
         results = []
         for sym in NIFTY50_SYMBOLS:

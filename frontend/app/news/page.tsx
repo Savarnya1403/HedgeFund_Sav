@@ -16,7 +16,7 @@ const TAG_LABELS: Record<string, string> = {
 
 const QUICK_SEARCHES = [
   "HDFCBANK", "RELIANCE", "TCS", "NTPC", "SBIN", "INFY", "ONGC", "HAL",
-  "IRCTC", "ZOMATO", "ADANIENT", "COALINDIA",
+  "IRCTC", "ETERNAL", "ADANIENT", "COALINDIA",
 ];
 
 function NewsCard({ article }: { article: NewsArticle }) {

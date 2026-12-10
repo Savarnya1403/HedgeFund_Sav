@@ -719,7 +719,7 @@ def get_shipping_data(session: requests.Session) -> Dict:
         "Shipping Corp India": "SCI.NS",
         "GE Shipping": "GESHIP.NS",
         "Cochin Shipyard": "COCHINSHIP.NS",
-        "Mazagon Dock": "MAZAGON.NS",
+        "Mazagon Dock": "MAZDOCK.NS",
     }
 
     prices = {}

@@ -34,3 +34,6 @@ npm-debug.log*
 # IDE
 .vscode/
 .idea/
+
+# Local caches
+backend/.cache/
